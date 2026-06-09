@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTech Suite - Real-Time Stock Market Terminal</title>
+    <!-- Google Fonts Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: rgba(15, 23, 42, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --green-glow: #10b981;
+            --red-glow: #ef4444;
+            --accent-blue: #3b82f6;
+            --panel-bg: rgba(30, 41, 59, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animations for stock updates */
+        @keyframes flash-up {
+            0% { background-color: rgba(16, 185, 129, 0.3); border-color: var(--green-glow); }
+            100% { background-color: var(--card-bg); border-color: var(--border-color); }
+        }
+
+        @keyframes flash-down {
+            0% { background-color: rgba(239, 68, 68, 0.3); border-color: var(--red-glow); }
+            100% { background-color: var(--card-bg); border-color: var(--border-color); }
+        }
+
+        .flash-green-anim {
+            animation: flash-up 0.8s ease-out;
+        }
+
+        .flash-red-anim {
+            animation: flash-down 0.8s ease-out;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(12px);
+            background-color: rgba(9, 13, 22, 0.8);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-logo {
+            width: 12px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--green-glow), var(--accent-blue));
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+            100% { transform: scale(1.1); box-shadow: 0 0 20px rgba(16, 185, 129, 0.6); }
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            background-color: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--green-glow);
+            padding: 0.4rem 0.8rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--green-glow);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px var(--green-glow);
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 968px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .grid-header {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tickers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .stock-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(8px);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .stock-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+        }
+
+        .stock-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .stock-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .ticker-badge {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .company-name {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.1rem;
+        }
+
+        .price-container {
+            margin: 0.5rem 0;
+        }
+
+        .current-price {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.85rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+        }
+
+        .delta-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .delta-up {
+            color: var(--green-glow);
+        }
+
+        .delta-down {
+            color: var(--red-glow);
+        }
+
+        .meta-container {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 0.75rem;
+        }
+
+        .terminal-panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .terminal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pulse-red {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-blue);
+            animation: blink 1.2s infinite;
+        }
+
+        .terminal-logs {
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.75rem;
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .log-entry {
+            line-height: 1.4;
+            color: var(--text-secondary);
+        }
+
+        .log-time {
+            color: var(--accent-blue);
+            margin-right: 0.5rem;
+        }
+
+        .log-success {
+            color: var(--green-glow);
+        }
+
+        .log-info {
+            color: #38bdf8;
+        }
+
+        .log-event {
+            color: #fb7185;
+        }
+
+        .control-panel {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .ticker-input {
+            flex: 1;
+            background-color: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.6rem 0.8rem;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .ticker-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            border: none;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-unsubscribe {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--red-glow);
+        }
+
+        .btn-unsubscribe:hover {
+            background: rgba(239, 68, 68, 0.2);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.1);
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .badge-pill {
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        
+        .badge-up {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--green-glow);
+        }
+
+        .badge-down {
+            background-color: rgba(239, 68, 68, 0.15);
+            color: var(--red-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title-container">
+            <div class="header-logo"></div>
+            <h1>Antigravity FinTech Suite</h1>
+        </div>
+        <div class="status-badge" id="conn-status-badge">
+            <span class="status-dot" id="conn-status-dot"></span>
+            <span id="conn-status-text">CONNECTING TO ASGI...</span>
+        </div>
+    </header>
+
+    <main>
+        <div>
+            <div class="grid-header">
+                <h2>Real-Time Market Monitor</h2>
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">Ticks stream dynamically every 1s</span>
+            </div>
+            
+            <div class="tickers-grid" id="stock-grid">
+                <!-- Tickers Cards will go here dynamically -->
+                <div class="stock-card" id="card-AAPL">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #60a5fa;">AAPL</div>
+                            <div class="company-name">Apple Inc.</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-AAPL">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-AAPL">$175.50</div>
+                        <div class="delta-container delta-up" id="delta-AAPL">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 2.1M</span>
+                        <span id="time-AAPL">--:--:--</span>
+                    </div>
+                </div>
+
+                <div class="stock-card" id="card-MSFT">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #34d399;">MSFT</div>
+                            <div class="company-name">Microsoft Corp.</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-MSFT">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-MSFT">$415.20</div>
+                        <div class="delta-container delta-up" id="delta-MSFT">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 1.4M</span>
+                        <span id="time-MSFT">--:--:--</span>
+                    </div>
+                </div>
+
+                <div class="stock-card" id="card-GOOGL">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #f87171;">GOOGL</div>
+                            <div class="company-name">Alphabet Inc.</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-GOOGL">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-GOOGL">$150.80</div>
+                        <div class="delta-container delta-up" id="delta-GOOGL">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 980K</span>
+                        <span id="time-GOOGL">--:--:--</span>
+                    </div>
+                </div>
+
+                <div class="stock-card" id="card-AMZN">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #fb923c;">AMZN</div>
+                            <div class="company-name">Amazon.com Inc.</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-AMZN">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-AMZN">$178.40</div>
+                        <div class="delta-container delta-up" id="delta-AMZN">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 3.2M</span>
+                        <span id="time-AMZN">--:--:--</span>
+                    </div>
+                </div>
+
+                <div class="stock-card" id="card-TSLA">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #fb7185;">TSLA</div>
+                            <div class="company-name">Tesla Inc.</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-TSLA">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-TSLA">$170.20</div>
+                        <div class="delta-container delta-up" id="delta-TSLA">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 4.5M</span>
+                        <span id="time-TSLA">--:--:--</span>
+                    </div>
+                </div>
+
+                <div class="stock-card" id="card-NVDA">
+                    <div class="stock-card-header">
+                        <div>
+                            <div class="ticker-badge" style="color: #a78bfa;">NVDA</div>
+                            <div class="company-name">NVIDIA Corporation</div>
+                        </div>
+                        <span class="badge-pill badge-up" id="badge-NVDA">+0.00%</span>
+                    </div>
+                    <div class="price-container">
+                        <div class="current-price" id="price-NVDA">$875.00</div>
+                        <div class="delta-container delta-up" id="delta-NVDA">
+                            <span>+$0.00</span>
+                        </div>
+                    </div>
+                    <div class="meta-container">
+                        <span>VOL: 5.8M</span>
+                        <span id="time-NVDA">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="terminal-panel">
+            <div class="terminal-header">
+                <div class="terminal-title">
+                    <div class="pulse-red"></div>
+                    <span>DAPHNE LIVE FEED</span>
+                </div>
+                <span id="active-subscriptions" style="font-size: 0.75rem; color: var(--text-secondary);">Subs: 0 active</span>
+            </div>
+
+            <div class="terminal-logs" id="logs-container">
+                <div class="log-entry"><span class="log-time">[SYSTEM]</span> Initializing stock terminal client components...</div>
+                <div class="log-entry"><span class="log-time">[SYSTEM]</span> Standard fallback configurations verified. Ready.</div>
+            </div>
+
+            <div class="control-panel">
+                <input type="text" id="subscribe-input" class="ticker-input" placeholder="Enter Ticker Symbol (e.g. AAPL)..." value="AAPL">
+                <button class="btn" id="btn-subscribe">SUBSCRIBE</button>
+                <button class="btn btn-unsubscribe" id="btn-unsubscribe">UNSUB</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const logsContainer = document.getElementById('logs-container');
+        const activeSubsSpan = document.getElementById('active-subscriptions');
+        const connStatusBadge = document.getElementById('conn-status-badge');
+        const connStatusDot = document.getElementById('conn-status-dot');
+        const connStatusText = document.getElementById('conn-status-text');
+
+        const activeSubscriptions = new Set();
+
+        function addLog(source, message, type = 'default') {
+            const time = new Date().toLocaleTimeString();
+            const log = document.createElement('div');
+            log.className = 'log-entry';
+            
+            let colorClass = 'log-info';
+            if (type === 'success') colorClass = 'log-success';
+            if (type === 'event') colorClass = 'log-event';
+            
+            log.innerHTML = `<span class="log-time">[${time}]</span><span class="${colorClass}">${source}</span> ${message}`;
+            logsContainer.appendChild(log);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        // Establish connection to the Django Daphne ASGI WebSocket endpoint
+        // Connects to the generic stock endpoint and dynamically subscribes
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+        const wsUrl = wsProtocol + window.location.host + '/ws/trading/stocks/';
+        
+        addLog('[WS]', `Attempting connection to ${wsUrl}...`, 'info');
+        const socket = new WebSocket(wsUrl);
+
+        socket.onopen = function(e) {
+            addLog('[WS]', 'Connected to ASGI (Daphne / Django Channels) successfully!', 'success');
+            
+            connStatusBadge.style.backgroundColor = 'rgba(16, 185, 129, 0.15)';
+            connStatusBadge.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+            connStatusDot.style.backgroundColor = 'var(--green-glow)';
+            connStatusDot.style.boxShadow = '0 0 10px var(--green-glow)';
+            connStatusText.innerText = 'ASGI LIVE TERMINAL';
+
+            // Subscribe to all standard tickers initially to display live dashboard
+            const initialTickers = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'NVDA'];
+            initialTickers.forEach(ticker => {
+                subscribeTicker(ticker);
+            });
+        };
+
+        socket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            // Log connection state updates
+            if (data.status) {
+                addLog('[SERVER]', `${data.message}`, 'info');
+                return;
+            }
+
+            // Handle price updates
+            if (data.type === 'price_update') {
+                const symbol = data.symbol;
+                const price = data.price;
+                const change = data.change;
+                const change_percent = data.change_percent;
+                const timeString = new Date(data.timestamp).toLocaleTimeString();
+
+                // Get UI elements for ticker card
+                const card = document.getElementById(`card-${symbol}`);
+                if (!card) return; // If card isn't registered, ignore
+
+                const priceEl = document.getElementById(`price-${symbol}`);
+                const deltaEl = document.getElementById(`delta-${symbol}`);
+                const badgeEl = document.getElementById(`badge-${symbol}`);
+                const timeEl = document.getElementById(`time-${symbol}`);
+
+                // Update text values
+                const oldPrice = parseFloat(priceEl.innerText.replace('$', ''));
+                priceEl.innerText = `$${price.toFixed(2)}`;
+                timeEl.innerText = timeString;
+
+                const sign = change >= 0 ? '+' : '';
+                deltaEl.innerHTML = `<span>${sign}$${change.toFixed(2)}</span>`;
+                badgeEl.innerText = `${sign}${change_percent.toFixed(2)}%`;
+
+                // Handle positive vs negative tick color rendering
+                if (change >= 0) {
+                    deltaEl.className = 'delta-container delta-up';
+                    badgeEl.className = 'badge-pill badge-up';
+                } else {
+                    deltaEl.className = 'delta-container delta-down';
+                    badgeEl.className = 'badge-pill badge-down';
+                }
+
+                // Add card flashing animations
+                card.classList.remove('flash-green-anim', 'flash-red-anim');
+                void card.offsetWidth; // Trigger reflow to restart css animation
+                if (price >= oldPrice) {
+                    card.classList.add('flash-green-anim');
+                } else {
+                    card.classList.add('flash-red-anim');
+                }
+
+                addLog('[TICK]', `Received broadcast tick: ${symbol} at $${price.toFixed(2)} (${sign}${change_percent.toFixed(2)}%)`, 'event');
+            }
+        };
+
+        socket.onclose = function(event) {
+            addLog('[WS]', `Disconnected from socket. Reason code: ${event.code}`, 'event');
+            
+            connStatusBadge.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
+            connStatusBadge.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            connStatusDot.style.backgroundColor = 'var(--red-glow)';
+            connStatusDot.style.boxShadow = '0 0 10px var(--red-glow)';
+            connStatusText.innerText = 'DISCONNECTED';
+        };
+
+        socket.onerror = function(error) {
+            addLog('[WS]', `Socket error: ${error.message}`, 'event');
+        };
+
+        function subscribeTicker(symbol) {
+            symbol = symbol.toUpperCase().trim();
+            if (!symbol) return;
+
+            socket.send(JSON.stringify({
+                action: 'subscribe',
+                symbol: symbol
+            }));
+            
+            activeSubscriptions.add(symbol);
+            activeSubsSpan.innerText = `Subs: ${activeSubscriptions.size} active`;
+            addLog('[CLIENT]', `Sent subscription request for symbol: ${symbol}`, 'info');
+        }
+
+        function unsubscribeTicker(symbol) {
+            symbol = symbol.toUpperCase().trim();
+            if (!symbol) return;
+
+            socket.send(JSON.stringify({
+                action: 'unsubscribe',
+                symbol: symbol
+            }));
+
+            activeSubscriptions.delete(symbol);
+            activeSubsSpan.innerText = `Subs: ${activeSubscriptions.size} active`;
+            addLog('[CLIENT]', `Sent unsubscribe request for symbol: ${symbol}`, 'info');
+        }
+
+        // Setup manual controls in side panel
+        document.getElementById('btn-subscribe').addEventListener('click', () => {
+            const input = document.getElementById('subscribe-input');
+            const symbol = input.value;
+            subscribeTicker(symbol);
+        });
+
+        document.getElementById('btn-unsubscribe').addEventListener('click', () => {
+            const input = document.getElementById('subscribe-input');
+            const symbol = input.value;
+            unsubscribeTicker(symbol);
+        });
+    </script>
+</body>
+</html>
